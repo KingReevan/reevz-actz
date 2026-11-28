@@ -1,5 +1,6 @@
 package com.reevan.reevzactz
 
+import android.text.format.DateFormat
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,6 +22,7 @@ import com.reevan.reevzactz.data.AppSettings
 import com.reevan.reevzactz.ui.plan.PLAN_FIELD_TAG
 import com.reevan.reevzactz.util.TodayClock
 import com.reevan.reevzactz.util.formatDay
+import com.reevan.reevzactz.util.formatHour
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -216,7 +218,9 @@ class AppFlowsTest {
 
         compose.onNodeWithContentDescription("Settings").performClick()
         compose.onNodeWithText("New day starts at").performClick()
-        compose.onNode(hasText("12:00", substring = true) and hasClickAction()).performClick()
+        // Midnight as the phone shows times: "12:00 am" (12-hour) or "00:00" (24-hour, e.g. en-GB).
+        val midnight = formatHour(0, DateFormat.is24HourFormat(app))
+        compose.onNode(hasText(midnight) and hasClickAction()).performClick()
         waitUntil { runBlocking { db.appSettingsDao().observe().first()?.dayStartHour } == 0 }
 
         compose.onNodeWithContentDescription("Back").performClick()

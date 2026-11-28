@@ -56,7 +56,10 @@ to see a day change for real — put `auto_time` back to 1 afterwards.
 Target phone: **Nothing Phone (2a), Android 16 (API 36)**, adb serial `00050146M001006`. Update it
 with `adb -s 00050146M001006 install -r app/build/outputs/apk/debug/app-debug.apk` (keeps data).
 adb lives in `%LOCALAPPDATA%\Android\Sdk\platform-tools` (not on PATH). The phone's font scale is
-1.15. In Git Bash, prefix adb commands that take device paths with `MSYS_NO_PATHCONV=1`.
+1.15. Its language is English (UK), so times show in **24-hour** format ("04:00"); the emulator
+shows 12-hour ("4:00 AM") — tests must format times with `formatHour` and
+`DateFormat.is24HourFormat`, never hard-code either. (The full suite passed on the phone on
+2026-11-28, before it held any plans.) In Git Bash, prefix adb commands that take device paths with `MSYS_NO_PATHCONV=1`.
 
 ## How it works
 
