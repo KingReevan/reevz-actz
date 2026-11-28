@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window behind Compose (and the launch screen): the dark theme's true black. -->
+    <color name="window_background">#FF000000</color>
+</resources>
