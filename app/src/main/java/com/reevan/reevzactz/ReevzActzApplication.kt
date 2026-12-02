@@ -22,7 +22,7 @@ class ReevzActzApplication : Application() {
 
     val database: ActzDatabase by lazy { ActzDatabase.getInstance(this) }
 
-    private class PlanSave(val day: LocalDate, val texts: List<String>)
+    private class PlanSave(val day: LocalDate, val texts: List<String>, val carriedId: Long?)
 
     /**
      * Plan saves, written one at a time in the order they were typed — one per keystroke, each a
@@ -30,16 +30,23 @@ class ReevzActzApplication : Application() {
      */
     private val planSaves = Channel<PlanSave>(Channel.UNLIMITED)
 
-    /** Saves [day]'s plan as [texts] (as typed; tidied by `planRows`). Returns at once. */
-    fun savePlan(day: LocalDate, texts: List<String>) {
-        planSaves.trySend(PlanSave(day, texts))
+    /**
+     * Saves [day]'s plan as [texts] (as typed; tidied by `planRows`). Returns at once. With
+     * [carriedId], that act (carried over from Home) leaves its own day in the same transaction.
+     */
+    fun savePlan(day: LocalDate, texts: List<String>, carriedId: Long? = null) {
+        planSaves.trySend(PlanSave(day, texts, carriedId))
     }
 
     override fun onCreate() {
         super.onCreate()
         appScope.launch {
             for (save in planSaves) {
-                runCatching { database.actDao().replaceDay(save.day, save.texts) }
+                runCatching {
+                    val dao = database.actDao()
+                    if (save.carriedId == null) dao.replaceDay(save.day, save.texts)
+                    else dao.carryOver(save.carriedId, save.day, save.texts)
+                }
             }
         }
         // Only the past seven days are kept: each new day forgets the one that falls out.

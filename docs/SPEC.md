@@ -34,6 +34,16 @@ that settle what it leaves open. Don't add features beyond this; where it's sile
 > App Name: Reevz Actz
 > App icon: person dancing
 
+## Additions
+
+### Carry over (2026-12-02)
+
+> I want you to add a 'carry over' option in this app. There are some days where I can't really do
+> the activity. So I want to carry it over to the next day. In the UI, I will hold an activity and
+> then a context menu appears with only one menu-item called 'carry over'. When 'carry over' is
+> clicked then that activity will appear in the plan section as an input. As a result, when I wake
+> up the next day, it will become an activity for me to complete on this new day.
+
 ## Decisions
 
 **D1 — When a day starts (owner's choice).** Settings has "New day starts at", 12 AM–6 AM,
@@ -49,8 +59,8 @@ Anything older than seven days is deleted.
 headings (Doto). Light or dark follows the phone; there is no theme setting.
 
 **D4 — Home.** Read-only list of today's plan in the order written. Tapping an activity crosses it
-out (strikethrough, red dot, haptic tick); tapping again brings it back. Nothing planned → a
-short message and a "Plan tomorrow" button that opens Plan.
+out (strikethrough, red dot, haptic tick); tapping again brings it back. Holding one offers
+"Carry over" (D7). Nothing planned → a short message and a "Plan tomorrow" button that opens Plan.
 
 **D5 — Plan.** Always for tomorrow, with the date in the header. At least four boxes; + adds one
 and puts the cursor in it. Saves as you type — no Save button. Enter moves to the next box. A
@@ -59,3 +69,10 @@ Plan can be reopened and edited all evening; once the new day starts it becomes 
 and Plan starts empty for the next.
 
 **D6 — Storage.** On the phone only (Room), no backups — as in the sibling apps.
+
+**D7 — Carry over.** Holding an activity on Home opens a menu with one item, "Carry over" (the
+held row stays lit while it's open). It moves the activity to tomorrow's Plan as an ordinary box —
+editable or clearable like the rest — in the first empty box after the ones already written in, or
+a new box if they're all full. It **disappears from today** (owner's choice), so it isn't in
+today's history either. If tomorrow's plan already has it, it isn't doubled. Done or not, any
+activity can be carried over; on the new day it is on Home, not crossed out.

@@ -21,10 +21,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.reevan.reevzactz.R
 import com.reevan.reevzactz.ui.common.AppHeader
 import com.reevan.reevzactz.ui.home.HomeScreen
 import com.reevan.reevzactz.ui.plan.PlanScreen
+import com.reevan.reevzactz.ui.plan.PlanViewModel
 import com.reevan.reevzactz.ui.settings.SettingsScreen
 import com.reevan.reevzactz.util.TodayClock
 import com.reevan.reevzactz.util.formatDay
@@ -42,6 +44,9 @@ fun ReevzActzApp() {
     // bounce you back to Home mid-use.
     var section by rememberSaveable { mutableStateOf(AppSection.HOME) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // Tomorrow's boxes. Shared by Plan and Home's carry over, which must add to these boxes rather
+    // than write the database behind them (the next keystroke would undo it).
+    val plan: PlanViewModel = viewModel(factory = PlanViewModel.Factory)
 
     BackHandler(enabled = showSettings) { showSettings = false }
     BackHandler(enabled = !showSettings && section != AppSection.HOME) { section = AppSection.HOME }
@@ -100,8 +105,12 @@ fun ReevzActzApp() {
             .consumeWindowInsets(innerPadding)
             .imePadding()
         when (section) {
-            AppSection.HOME -> HomeScreen(onPlanTomorrow = { section = AppSection.PLAN }, modifier = content)
-            AppSection.PLAN -> PlanScreen(modifier = content)
+            AppSection.HOME -> HomeScreen(
+                onPlanTomorrow = { section = AppSection.PLAN },
+                onCarryOver = plan::carryOver,
+                modifier = content,
+            )
+            AppSection.PLAN -> PlanScreen(modifier = content, viewModel = plan)
         }
     }
 }

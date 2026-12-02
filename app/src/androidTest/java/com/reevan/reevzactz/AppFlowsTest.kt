@@ -2,6 +2,7 @@ package com.reevan.reevzactz
 
 import android.text.format.DateFormat
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -10,12 +11,14 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reevan.reevzactz.data.AppSettings
@@ -149,6 +152,43 @@ class AppFlowsTest {
         compose.onNodeWithText(formatDay(tomorrow.plusDays(1))).assertIsDisplayed()
         compose.onAllNodesWithText("Go for a run").assertCountEquals(0)
         compose.onAllNodesWithTag(PLAN_FIELD_TAG).assertCountEquals(4)
+    }
+
+    @Test
+    fun holdingAnActivity_carriesItOverToTomorrowsPlan_andOffToday() {
+        // Today's Home (planned last night), and tonight's plan already has one thing.
+        runBlocking { db.actDao().replaceDay(today, listOf("Run", "Read", "Cook")) }
+        tab("Plan").performClick()
+        planField(0).performTextInput("Swim")
+        waitUntil { saved(tomorrow) == listOf("Swim" to false) }
+
+        tab("Home").performClick()
+        waitFor("Read")
+        compose.onNodeWithText("Read").performTouchInput { longClick() }
+        compose.onNodeWithText("Carry over").performClick()
+
+        // Off today, onto tomorrow — after what was already planned.
+        waitUntil { saved(today) == listOf("Run" to false, "Cook" to false) }
+        assertEquals(listOf("Swim" to false, "Read" to false), saved(tomorrow))
+        waitUntil { compose.onAllNodesWithText("Read").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Run").assertIsDisplayed()
+        // A plain tap still just crosses out.
+        compose.onNodeWithText("Cook").assertIsOff().performClick()
+        waitUntil { saved(today) == listOf("Run" to false, "Cook" to true) }
+
+        // It's an input in Plan, and typing on keeps it.
+        tab("Plan").performClick()
+        planField(1).assert(hasText("Read"))
+        planField(2).performTextInput("Nap")
+        waitUntil { saved(tomorrow) == listOf("Swim" to false, "Read" to false, "Nap" to false) }
+
+        // The next morning it's on Home, to do that day.
+        setClock(evening.plusHours(12))
+        tab("Home").performClick()
+        waitFor("Read")
+        compose.onNodeWithText("Swim").assertIsDisplayed()
+        compose.onNodeWithText("Nap").assertIsDisplayed()
+        compose.onNodeWithText("Read").assertIsOff()
     }
 
     @Test

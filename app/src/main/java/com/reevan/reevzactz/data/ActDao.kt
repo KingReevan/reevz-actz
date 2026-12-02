@@ -28,6 +28,9 @@ interface ActDao {
     @Query("DELETE FROM acts WHERE day = :day")
     suspend fun deleteDay(day: LocalDate)
 
+    @Query("DELETE FROM acts WHERE id = :id")
+    suspend fun deleteAct(id: Long)
+
     @Insert
     suspend fun insertAll(acts: List<Act>)
 
@@ -41,5 +44,15 @@ interface ActDao {
         val existing = getDay(day)
         deleteDay(day)
         insertAll(planRows(day, texts, existing))
+    }
+
+    /**
+     * Carry over: saves [day]'s plan as [texts] (which now include the act) and takes act [carriedId]
+     * off its own day — together, so the activity is never lost or left on both days.
+     */
+    @Transaction
+    suspend fun carryOver(carriedId: Long, day: LocalDate, texts: List<String>) {
+        replaceDay(day, texts)
+        deleteAct(carriedId)
     }
 }

@@ -56,6 +56,23 @@ class ActDaoTest {
     }
 
     @Test
+    fun carryOver_savesTomorrowsPlan_andTakesTheActOffToday() = runBlocking {
+        val tomorrow = today.plusDays(1)
+        dao.replaceDay(today, listOf("Run", "Read", "Cook"))
+        dao.replaceDay(tomorrow, listOf("Swim"))
+        val read = dao.getDay(today)[1]
+
+        dao.carryOver(read.id, tomorrow, listOf("Swim", "Read", "", ""))
+
+        assertEquals(listOf("Run", "Cook"), dao.getDay(today).map { it.text })
+        assertEquals(listOf("Swim" to false, "Read" to false), dao.getDay(tomorrow).map { it.text to it.done })
+        // Doing it again (a double tap) changes nothing.
+        dao.carryOver(read.id, tomorrow, listOf("Swim", "Read", "", ""))
+        assertEquals(listOf("Run", "Cook"), dao.getDay(today).map { it.text })
+        assertEquals(listOf("Swim", "Read"), dao.getDay(tomorrow).map { it.text })
+    }
+
+    @Test
     fun history_isThePastSevenDays_newestFirst_andOlderOnesAreDeleted() = runBlocking {
         (0L..9L).forEach { back -> dao.replaceDay(today.minusDays(back), listOf("Day -$back")) }
         dao.replaceDay(today.plusDays(1), listOf("Tomorrow"))

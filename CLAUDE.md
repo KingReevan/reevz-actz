@@ -7,7 +7,7 @@ to do tomorrow (Plan), and the next day Home shows that list so I can cross thin
 not tasks — I may or may not do them. Only the past seven days are kept.
 
 **The product spec is [`docs/SPEC.md`](docs/SPEC.md) — read it before working on any feature.** It
-is my brief verbatim plus decisions D1–D6. Keep the app minimal: do not invent features beyond it;
+is my brief (and later additions) verbatim plus decisions D1–D7. Keep the app minimal: do not invent features beyond it;
 where it is silent or ambiguous, ask.
 
 Siblings with the same stack and conventions: Godfather Reevz (`..\GodfatherReevz`), Reevz Habitz,
@@ -71,14 +71,21 @@ shows 12-hour ("4:00 AM") — tests must format times with `formatHour` and
 - `data/` — Room schema v1: `acts` (one row per planned activity: `day` as epoch day, `position`,
   `text`, `done`) and `app_settings` (`dayStartHour`). `ActDao.replaceDay` saves a day's plan in
   one transaction via the pure `planRows` (trims, drops blanks, keeps an existing text's `done`).
-  `toggleDone` flips in SQL so a double tap can't stick.
+  `toggleDone` flips in SQL so a double tap can't stick. `carryOver` = `replaceDay` (tomorrow) +
+  `deleteAct` (today's row) in one transaction, so a carried activity is never lost or doubled.
 - `ReevzActzApplication` — `appScope`; `savePlan` queues saves on one channel so they land in
-  typing order and finish even if the screen goes away; on every new day, deletes days older than
-  `oldestKeptDay(today)` (seven past days kept).
-- `ui/plan/` — `PlanDraft` (pure: ≥4 boxes, stable row ids, add/clear rules, pinned by `PlanTest`)
-  held in `PlanViewModel` as Compose state, loaded once per day planned, saved on each change.
+  typing order and finish even if the screen goes away (with `carriedId`, the save is a
+  `carryOver`); on every new day, deletes days older than `oldestKeptDay(today)` (seven past days
+  kept).
+- `ui/plan/` — `PlanDraft` (pure: ≥4 boxes, stable row ids, add/clear/carry-over rules, pinned by
+  `PlanTest`) held in `PlanViewModel` as Compose state, loaded once per day planned, saved on each
+  change. **Anything that adds to tomorrow's plan must go through the draft** (`carryOver` does):
+  a write straight to the database is undone by the next keystroke's save. The shell creates the
+  one `PlanViewModel` and hands it to both Plan and Home.
   `PlanScreen`: Enter/Next moves to the next box (a typed line break does too), + focuses the new box.
-- `ui/home/` — today's acts, tap to cross out (toggleable, Checkbox role, haptics).
+- `ui/home/` — today's acts: tap to cross out (`combinedClickable` with Checkbox role +
+  `toggleableState` semantics, haptics); hold for the one-item "Carry over" menu (D7), which calls
+  `PlanViewModel.carryOver` — the act leaves today and lands in tomorrow's boxes.
 - `ui/settings/` — "New day starts at" (radio dialog, 12–6 AM, phone's 12/24 h format) and the past
   seven days (`groupHistory`, `HistoryDay`).
 - `ui/ReevzActzApp` — shell: `AppHeader` (dot-matrix title "Today"/"Tomorrow" + date, gear),

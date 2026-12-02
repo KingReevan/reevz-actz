@@ -3,16 +3,19 @@ package com.reevan.reevzactz.ui.plan
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.reevan.reevzactz.ReevzActzApplication
+import com.reevan.reevzactz.data.Act
 import com.reevan.reevzactz.util.TodayClock
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -24,7 +27,8 @@ import kotlinx.coroutines.launch
  * jumps). It is loaded once per day planned for; when a new day starts, the plan just written
  * becomes Home's and Plan moves on to the new tomorrow with empty boxes.
  *
- * Activity-scoped (from the shell), so the boxes survive switching tabs.
+ * Activity-scoped (from the shell), so the boxes survive switching tabs and Home's carry over
+ * reaches the same boxes.
  */
 class PlanViewModel(private val app: ReevzActzApplication) : ViewModel() {
 
@@ -54,6 +58,24 @@ class PlanViewModel(private val app: ReevzActzApplication) : ViewModel() {
         val (next, id) = draft?.added() ?: return null
         draft = next
         return id
+    }
+
+    /**
+     * Carry over (long-press on Home): today's [act] moves into tomorrow's boxes and off today,
+     * saved together. It goes through the draft — the boxes are what Plan saves from, so a write
+     * straight to the database would be undone by the next keystroke. Waits for tomorrow's draft if
+     * it isn't read yet; if the day has moved on meanwhile, the act stays where it is.
+     */
+    fun carryOver(act: Act) {
+        viewModelScope.launch {
+            val tomorrow = act.day.plusDays(1)
+            val current = snapshotFlow { draft }.filterNotNull().first { it.day >= tomorrow }
+            if (current.day != tomorrow) return@launch
+            // Saved even if tomorrow already has it (no double), so it still leaves today.
+            val next = current.carriedOver(act.text)
+            draft = next
+            app.savePlan(next.day, next.texts, carriedId = act.id)
+        }
     }
 
     private fun update(change: (PlanDraft) -> PlanDraft) {

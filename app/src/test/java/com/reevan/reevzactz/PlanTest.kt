@@ -90,6 +90,47 @@ class PlanTest {
         assertEquals(draft.rows.filterIndexed { i, _ -> i != 1 }.map { it.id }, cleared.rows.map { it.id })
     }
 
+    // ---- Carry over: where an activity from Home lands in tomorrow's boxes --------------------
+
+    @Test
+    fun carryOver_intoAnEmptyPlan_takesTheFirstBox() {
+        val carried = PlanDraft.of(day, emptyList()).carriedOver("Run")
+        assertEquals(listOf("Run", "", "", ""), carried.texts)
+    }
+
+    @Test
+    fun carryOver_goesAfterWhatIsPlanned_neverBetween() {
+        val draft = PlanDraft.of(day, emptyList())
+            .let { it.withText(it.rows[0].id, "Swim") }
+            .let { it.withText(it.rows[2].id, "Cook") }
+        assertEquals(listOf("Swim", "", "Cook", "Run"), draft.carriedOver("Run").texts)
+        // Several carried in a row keep their order.
+        assertEquals(
+            listOf("Swim", "", "Cook", "Run", "Read"),
+            draft.carriedOver("Run").carriedOver("Read").texts,
+        )
+    }
+
+    @Test
+    fun carryOver_whenEveryBoxIsFull_addsABoxWithAFreshId() {
+        val draft = PlanDraft.of(day, listOf("A", "B", "C", "D"))
+        val carried = draft.carriedOver("Run")
+        assertEquals(listOf("A", "B", "C", "D", "Run"), carried.texts)
+        assertEquals(carried.rows.size, carried.rows.map { it.id }.toSet().size)
+        // The + button still gets a new id after it.
+        val (more, id) = carried.added()
+        assertEquals(6, more.rows.map { it.id }.toSet().size)
+        assertEquals(id, more.rows.last().id)
+    }
+
+    @Test
+    fun carryOver_ofSomethingAlreadyPlanned_changesNothing() {
+        val draft = PlanDraft.of(day, listOf("Run", "Read"))
+        assertEquals(draft, draft.carriedOver("Run"))
+        assertEquals(draft, draft.carriedOver("  read "))
+        assertEquals(draft, draft.carriedOver("   "))
+    }
+
     // ---- History -----------------------------------------------------------------------------
 
     @Test
