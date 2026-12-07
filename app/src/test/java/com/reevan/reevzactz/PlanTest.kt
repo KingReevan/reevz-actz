@@ -2,6 +2,7 @@ package com.reevan.reevzactz
 
 import com.reevan.reevzactz.data.Act
 import com.reevan.reevzactz.data.planRows
+import com.reevan.reevzactz.data.tidyText
 import com.reevan.reevzactz.ui.plan.PlanDraft
 import com.reevan.reevzactz.ui.settings.groupHistory
 import org.junit.Assert.assertEquals
@@ -21,6 +22,13 @@ class PlanTest {
         assertEquals(listOf(0, 1, 2), rows.map { it.position })
         assertEquals(setOf(day), rows.map { it.day }.toSet())
         assertEquals(listOf(false, false, false), rows.map { it.done })
+    }
+
+    @Test
+    fun anActivity_isStoredAsOneTrimmedLine() {
+        assertEquals("Buy milk", tidyText("  Buy \n milk "))
+        assertEquals("Call the bank", tidyText("Call the bank"))
+        assertEquals("", tidyText(" \n  "))
     }
 
     @Test

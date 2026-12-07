@@ -1,6 +1,7 @@
 package com.reevan.reevzactz
 
 import android.app.Application
+import com.reevan.reevzactz.data.ActDao
 import com.reevan.reevzactz.data.ActzDatabase
 import com.reevan.reevzactz.util.TodayClock
 import com.reevan.reevzactz.util.oldestKeptDay
@@ -22,31 +23,33 @@ class ReevzActzApplication : Application() {
 
     val database: ActzDatabase by lazy { ActzDatabase.getInstance(this) }
 
-    private class PlanSave(val day: LocalDate, val texts: List<String>, val carriedId: Long?)
-
     /**
-     * Plan saves, written one at a time in the order they were typed — one per keystroke, each a
-     * tiny transaction — so an older save can never land after a newer one.
+     * Writes that change which activities a day has — Plan's saves (one per keystroke, each a tiny
+     * transaction) and Home's adds — run one at a time in the order they were made, so an older
+     * one can never land after a newer one, and quick adds keep their order.
      */
-    private val planSaves = Channel<PlanSave>(Channel.UNLIMITED)
+    private val listWrites = Channel<suspend (ActDao) -> Unit>(Channel.UNLIMITED)
 
     /**
      * Saves [day]'s plan as [texts] (as typed; tidied by `planRows`). Returns at once. With
      * [carriedId], that act (carried over from Home) leaves its own day in the same transaction.
      */
     fun savePlan(day: LocalDate, texts: List<String>, carriedId: Long? = null) {
-        planSaves.trySend(PlanSave(day, texts, carriedId))
+        listWrites.trySend { dao ->
+            if (carriedId == null) dao.replaceDay(day, texts) else dao.carryOver(carriedId, day, texts)
+        }
+    }
+
+    /** Adds [text] to the end of [day]'s list (Home's box, for today). Returns at once. */
+    fun addAct(day: LocalDate, text: String) {
+        listWrites.trySend { dao -> dao.addAct(day, text) }
     }
 
     override fun onCreate() {
         super.onCreate()
         appScope.launch {
-            for (save in planSaves) {
-                runCatching {
-                    val dao = database.actDao()
-                    if (save.carriedId == null) dao.replaceDay(save.day, save.texts)
-                    else dao.carryOver(save.carriedId, save.day, save.texts)
-                }
+            for (write in listWrites) {
+                runCatching { write(database.actDao()) }
             }
         }
         // Only the past seven days are kept: each new day forgets the one that falls out.

@@ -5,7 +5,10 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
@@ -15,13 +18,16 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reevan.reevzactz.data.AppSettings
+import com.reevan.reevzactz.ui.home.HOME_ADD_FIELD_TAG
 import com.reevan.reevzactz.ui.plan.PLAN_FIELD_TAG
 import com.reevan.reevzactz.util.TodayClock
 import com.reevan.reevzactz.util.formatDay
@@ -96,6 +102,12 @@ class AppFlowsTest {
 
     private fun tab(label: String) = compose.onNode(hasText(label) and hasClickAction())
 
+    /** Home's box for adding something to today. */
+    private fun homeBox() = compose.onNodeWithTag(HOME_ADD_FIELD_TAG)
+
+    private fun homeBoxText() =
+        homeBox().fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text
+
     // ---- Flows ---------------------------------------------------------------------------------
 
     @Test
@@ -152,6 +164,54 @@ class AppFlowsTest {
         compose.onNodeWithText(formatDay(tomorrow.plusDays(1))).assertIsDisplayed()
         compose.onAllNodesWithText("Go for a run").assertCountEquals(0)
         compose.onAllNodesWithTag(PLAN_FIELD_TAG).assertCountEquals(4)
+    }
+
+    @Test
+    fun home_addsSomethingForTodayItself_underThePlan() {
+        runBlocking { db.actDao().replaceDay(today, listOf("Run", "Read")) }
+        waitFor("Read")
+
+        // Enter adds it to the end of today's list; the box empties and keeps the cursor.
+        homeBox().performClick()
+        homeBox().performTextInput("Buy milk\n")
+        waitUntil { saved(today) == listOf("Run" to false, "Read" to false, "Buy milk" to false) }
+        assertEquals("", homeBoxText())
+        homeBox().assertIsFocused()
+
+        // So does the + in the box.
+        homeBox().performTextInput("Call the bank")
+        compose.onNodeWithContentDescription("Add").performClick()
+        waitUntil { saved(today).map { it.first } == listOf("Run", "Read", "Buy milk", "Call the bank") }
+
+        // An added one is like the rest: it crosses out with a tap.
+        waitFor("Buy milk")
+        compose.onNodeWithText("Buy milk").assertIsDisplayed().assertIsOff().performClick()
+        waitUntil { saved(today)[2].second }
+
+        // Enter in an empty box adds nothing and puts the keyboard away.
+        homeBox().performClick()
+        homeBox().assertIsFocused()
+        homeBox().performImeAction()
+        homeBox().assertIsNotFocused()
+        assertEquals(4, saved(today).size)
+
+        // What's typed but not added yet survives switching tabs; tomorrow's plan is untouched.
+        homeBox().performTextInput("Post the letter")
+        tab("Plan").performClick()
+        compose.onAllNodesWithText("Buy milk").assertCountEquals(0)
+        tab("Home").performClick()
+        assertEquals("Post the letter", homeBoxText())
+        assertEquals(emptyList<Pair<String, Boolean>>(), saved(tomorrow))
+    }
+
+    @Test
+    fun home_withNothingPlanned_canStillAddForToday() {
+        waitFor("Nothing planned for today")
+        homeBox().performTextInput("Dentist at 5")
+        homeBox().performImeAction()
+        waitUntil { saved(today) == listOf("Dentist at 5" to false) }
+        waitUntil { compose.onAllNodesWithText("Nothing planned for today").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Dentist at 5").assertIsDisplayed().assertIsOff()
     }
 
     @Test

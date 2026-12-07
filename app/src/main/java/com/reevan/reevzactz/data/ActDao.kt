@@ -34,6 +34,21 @@ interface ActDao {
     @Insert
     suspend fun insertAll(acts: List<Act>)
 
+    /** The position after the last of [day]'s acts (0 if it has none). */
+    @Query("SELECT COALESCE(MAX(position) + 1, 0) FROM acts WHERE day = :day")
+    suspend fun nextPosition(day: LocalDate): Int
+
+    /**
+     * Adds [text] (tidied, see [tidyText]) at the end of [day]'s list, not crossed out — Home's
+     * box for something to do that same day. Blank text adds nothing.
+     */
+    @Transaction
+    suspend fun addAct(day: LocalDate, text: String) {
+        val tidy = tidyText(text)
+        if (tidy.isEmpty()) return
+        insertAll(listOf(Act(day = day, position = nextPosition(day), text = tidy)))
+    }
+
     /** The seven-day limit: forgets every day before [cutoff]. */
     @Query("DELETE FROM acts WHERE day < :cutoff")
     suspend fun deleteBefore(cutoff: LocalDate)

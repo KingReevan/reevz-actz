@@ -1,5 +1,8 @@
 package com.reevan.reevzactz.ui.home
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -16,7 +19,10 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Home: what was planned last night for today. Read-only except for crossing things out. */
+/**
+ * Home: what was planned last night for today. The list itself is read-only except for crossing
+ * things out; the box under it adds more for today (D8).
+ */
 class HomeViewModel(private val app: ReevzActzApplication) : ViewModel() {
 
     /** Today's plan in written order; null until first read. Follows the day as it changes. */
@@ -25,6 +31,26 @@ class HomeViewModel(private val app: ReevzActzApplication) : ViewModel() {
         .filterNotNull()
         .flatMapLatest { today -> app.database.actDao().observeDay(today) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** What's typed in the box under the list, until it's added (kept across tab switches). */
+    var newAct by mutableStateOf("")
+        private set
+
+    fun typeNewAct(text: String) {
+        newAct = text
+    }
+
+    /**
+     * Adds what's typed to the end of today's list, and empties the box for the next one. Returns
+     * false if there was nothing to add.
+     */
+    fun addNewAct(): Boolean {
+        val today = TodayClock.instance.today.value ?: return false
+        if (newAct.isBlank()) return false
+        app.addAct(today, newAct)
+        newAct = ""
+        return true
+    }
 
     /** Crosses [act] out, or back in. Flipped in the database, so a quick double tap can't stick. */
     fun toggle(act: Act) {

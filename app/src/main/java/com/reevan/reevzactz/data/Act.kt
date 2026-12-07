@@ -8,8 +8,8 @@ import java.time.LocalDate
 /**
  * One thing planned for a [day] — not a task: it may or may not get done, and that's fine.
  *
- * Written the night before from Plan, shown on that [day]'s Home in [position] order, where
- * tapping it sets [done] (crossed out).
+ * Written the night before from Plan (or added on the day itself, under Home's list), shown on
+ * that [day]'s Home in [position] order, where tapping it sets [done] (crossed out).
  */
 @Entity(tableName = "acts", indices = [Index("day")])
 data class Act(
@@ -30,9 +30,12 @@ data class Act(
 fun planRows(day: LocalDate, texts: List<String>, existing: List<Act>): List<Act> {
     val doneTexts = existing.filter { it.done }.map { it.text }.toMutableList()
     return texts
-        .map { it.replace(Regex("""\s*\R\s*"""), " ").trim() }
+        .map(::tidyText)
         .filter { it.isNotEmpty() }
         .mapIndexed { index, text ->
             Act(day = day, position = index, text = text, done = doneTexts.remove(text))
         }
 }
+
+/** An activity as stored: trimmed, inner line breaks as spaces — one line each. Blank → "". */
+fun tidyText(text: String): String = text.replace(Regex("""\s*\R\s*"""), " ").trim()
