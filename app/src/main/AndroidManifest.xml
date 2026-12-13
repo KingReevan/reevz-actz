@@ -2,12 +2,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        No permissions: everything stays on the phone.
+        INTERNET: only for the cloud backup and sync (D9), and only once signed in, in Settings.
+        Signed out, nothing leaves the phone.
 
-        No backups, as in the sibling apps: plans never leave the phone (and only a week is kept
-        anyway). allowBackup="false" stops Google Drive backup; on Android 12+ it does not stop
+        No Android backups, as in the sibling apps: the cloud copy is the app's own, by choice.
+        allowBackup="false" stops Google Drive backup; on Android 12+ it does not stop
         device-to-device transfer, so data_extraction_rules excludes everything from both.
     -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".ReevzActzApplication"
         android:allowBackup="false"

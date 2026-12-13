@@ -57,8 +57,8 @@ import com.reevan.reevzactz.util.formatDay
 import com.reevan.reevzactz.util.formatHour
 
 /**
- * Settings (the gear, top right): when a new day starts, and the past seven days — everything
- * planned each day, the ones crossed out marked done.
+ * Settings (the gear, top right): when a new day starts, cloud backup (D9), and the past seven
+ * days — everything planned each day, the ones crossed out marked done.
  */
 @Composable
 fun SettingsScreen(
@@ -66,12 +66,15 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     preferences: PreferencesViewModel = viewModel(factory = PreferencesViewModel.Factory),
     history: HistoryViewModel = viewModel(factory = HistoryViewModel.Factory),
+    cloud: CloudViewModel = viewModel(factory = CloudViewModel.Factory),
 ) {
     val settings by preferences.settings.collectAsStateWithLifecycle()
     val days by history.days.collectAsStateWithLifecycle()
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     val dayStartHour = settings?.dayStartHour ?: DEFAULT_DAY_START_HOUR
     var choosingHour by rememberSaveable { mutableStateOf(false) }
+    val cloudState by cloud.state.collectAsStateWithLifecycle()
+    var signingIn by rememberSaveable { mutableStateOf(false) }
 
     Surface(color = MaterialTheme.colorScheme.surface, modifier = modifier.fillMaxSize()) {
         Column {
@@ -94,6 +97,17 @@ fun SettingsScreen(
                     DayStartRow(
                         time = formatHour(dayStartHour, is24Hour),
                         onClick = { choosingHour = true },
+                    )
+                }
+                item { SectionLabel("Cloud backup") }
+                item {
+                    CloudRow(
+                        state = cloudState,
+                        onSignIn = {
+                            cloud.clearError()
+                            signingIn = true
+                        },
+                        onSignOut = cloud::signOut,
                     )
                 }
                 item { SectionLabel("Past $DAYS_KEPT days") }
@@ -125,6 +139,19 @@ fun SettingsScreen(
                 choosingHour = false
             },
             onDismiss = { choosingHour = false },
+        )
+    }
+
+    if (signingIn) {
+        SignInDialog(
+            initialEmail = cloud.lastEmail,
+            working = cloud.working,
+            error = cloud.error,
+            onSubmit = { email, password, newAccount ->
+                cloud.signIn(email, password, newAccount, onSignedIn = { signingIn = false })
+            },
+            onModeChange = cloud::clearError,
+            onDismiss = { signingIn = false },
         )
     }
 }

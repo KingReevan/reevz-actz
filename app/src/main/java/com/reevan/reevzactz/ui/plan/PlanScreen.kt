@@ -60,7 +60,7 @@ fun PlanScreen(
     }
     val focusManager = LocalFocusManager.current
     // The box just added with +, which takes the cursor once it's on screen.
-    var focusNext by remember { mutableStateOf<Long?>(null) }
+    var focusNext by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = modifier

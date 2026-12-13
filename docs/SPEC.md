@@ -55,7 +55,11 @@ that settle what it leaves open. Don't add features beyond this; where it's sile
 > Later, I will make a desktop version of this app. Therefore, I want to use Neon DB as a cloud
 > backup to sync the activities on phone and desktop.
 
-Neon is set up and linked (see CLAUDE.md); the sync itself is not designed or built yet.
+Then, on how it should work:
+
+> use Neon Auth with the Data API, keep everything in the cloud. Let it sync when changes are made.
+
+Built as D9.
 
 ## Decisions
 
@@ -82,9 +86,9 @@ box's × empties it, or removes it when there are more than four. Blank boxes ar
 Plan can be reopened and edited all evening; once the new day starts it becomes that day's Home
 and Plan starts empty for the next.
 
-**D6 — Storage.** On the phone only (Room), no backups — as in the sibling apps. (Neon was set up
-on 2026-12-13 for a future cloud backup and sync with a desktop app; until that sync is designed
-and built, nothing leaves the phone.)
+**D6 — Storage.** On the phone (Room), and — only once signed in — in the cloud too (D9). No
+Android backups (Google Drive, device-to-device), as in the sibling apps: the cloud copy is the
+app's own. The phone keeps its seven days (D2); the cloud keeps every day.
 
 **D7 — Carry over.** Holding an activity on Home opens a menu with one item, "Carry over" (the
 held row stays lit while it's open). It moves the activity to tomorrow's Plan as an ordinary box —
@@ -100,3 +104,21 @@ kept in the past 7 days — and leaves an empty box with the cursor in it for th
 boxes keep coming as long as you type (as Enter moves to the next box on Plan). Enter in an empty
 box puts the keyboard away. What's typed but not yet added stays in the box while you switch tabs.
 Added ones aren't marked differently from planned ones. Tomorrow's plan is untouched.
+
+**D9 — Cloud backup and sync (2026-12-13).** Neon Auth (email and password) with the Neon Data
+API, as asked. Settings has a "Cloud backup" section: signed out, "Back up and sync" opens a
+sign-in dialog (or "Create an account"); signed in, it shows the email, how syncing is going
+("Synced at 10:42", "Syncing…", "Offline…") and Sign out. The app works the same signed out —
+nothing leaves the phone until you sign in. Signing in sends everything on the phone up to the
+account and brings the account's past week down; signing out keeps what's on the phone.
+- *What syncs:* the activities — text, day, order, crossed out, removed (carried over, or a box
+  emptied on Plan). Not the "New day starts at" setting, which is per device.
+- *When:* a moment after each change here; when the app comes on screen; and every minute while
+  it's on screen, to bring in changes made on another device. Changes made offline wait and go
+  up later. There is no background sync while the app is closed (it would need a new library).
+- *Conflicts (my default; not asked):* the last change to reach the cloud wins, per activity. A
+  change on this phone that hasn't gone up yet is kept over the cloud's older one.
+- *Plan:* changes from another device to tomorrow's plan appear in Plan's boxes as they arrive.
+- *Cloud:* every day is kept (`cloud/schema.sql`); each account sees only its own rows (row-level
+  security), and removing an activity marks it removed rather than deleting it. Email verification
+  is off and Neon's shared email sender is used, so there is no "forgot password" yet.

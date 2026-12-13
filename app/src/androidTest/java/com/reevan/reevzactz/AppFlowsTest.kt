@@ -13,6 +13,11 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -46,7 +51,8 @@ import java.time.ZonedDateTime
 
 /**
  * End-to-end flows through the real Activity and **the real database, which is wiped before every
- * test** — so never run these on the phone once it holds real plans (see CLAUDE.md). The clock is
+ * test** (and the app signed out of the cloud) — so never run these on the phone once it holds
+ * real plans (see CLAUDE.md). The clock is
  * pinned to a fixed evening and moved forward by hand to see a plan become the next day's Home.
  */
 @RunWith(AndroidJUnit4::class)
@@ -66,6 +72,8 @@ class AppFlowsTest {
     @get:Rule(order = 0)
     val setUp = object : ExternalResource() {
         override fun before() {
+            // Signed out: these flows must never reach the cloud (nor pull from it).
+            app.cloud.signOut()
             db.clearAllTables()
             runBlocking { db.appSettingsDao().insertIfMissing(AppSettings()) }
             now = evening
@@ -168,7 +176,7 @@ class AppFlowsTest {
 
     @Test
     fun home_addsSomethingForTodayItself_underThePlan() {
-        runBlocking { db.actDao().replaceDay(today, listOf("Run", "Read")) }
+        runBlocking { db.actDao().plan(today, "Run", "Read") }
         waitFor("Read")
 
         // Enter adds it to the end of today's list; the box empties and keeps the cursor.
@@ -217,7 +225,7 @@ class AppFlowsTest {
     @Test
     fun holdingAnActivity_carriesItOverToTomorrowsPlan_andOffToday() {
         // Today's Home (planned last night), and tonight's plan already has one thing.
-        runBlocking { db.actDao().replaceDay(today, listOf("Run", "Read", "Cook")) }
+        runBlocking { db.actDao().plan(today, "Run", "Read", "Cook") }
         tab("Plan").performClick()
         planField(0).performTextInput("Swim")
         waitUntil { saved(tomorrow) == listOf("Swim" to false) }
@@ -292,10 +300,10 @@ class AppFlowsTest {
     @Test
     fun settings_showsThePastSevenDays_withDoneOnesMarked() {
         runBlocking {
-            db.actDao().replaceDay(today.minusDays(1), listOf("Run", "Read"))
+            db.actDao().plan(today.minusDays(1), "Run", "Read")
             db.actDao().toggleDone(db.actDao().getDay(today.minusDays(1)).first().id)
-            db.actDao().replaceDay(today.minusDays(3), listOf("Swim"))
-            db.actDao().replaceDay(today, listOf("Today's thing"))
+            db.actDao().plan(today.minusDays(3), "Swim")
+            db.actDao().plan(today, "Today's thing")
         }
         compose.onNodeWithContentDescription("Settings").performClick()
         waitFor(formatDay(today.minusDays(1)))
@@ -326,5 +334,31 @@ class AppFlowsTest {
         compose.onNodeWithContentDescription("Back").performClick()
         // With a midnight start, 2 AM is already the 29th.
         waitFor(formatDay(tomorrow))
+    }
+
+    @Test
+    fun settings_cloudBackup_offersSignIn_andNothingSyncsUntilThen() {
+        compose.onNodeWithContentDescription("Settings").performClick()
+        waitFor("Back up and sync")
+        compose.onNodeWithText("Back up and sync").performClick()
+
+        // The dialog: nothing to send until both boxes are filled in.
+        waitFor("Password")
+        val signIn = compose.onNode(hasText("Sign in") and hasClickAction() and hasAnyAncestor(isDialog()))
+        signIn.assertIsNotEnabled()
+        compose.onNode(hasText("Email") and hasSetTextAction()).performTextInput("me@example.com")
+        compose.onNode(hasText("Password") and hasSetTextAction()).performTextInput("secret-pass")
+        signIn.assertIsEnabled()
+
+        // Or create an account instead.
+        compose.onNodeWithText("New here? Create an account").performClick()
+        compose.onNodeWithText("Create an account").assertIsDisplayed()
+        compose.onNodeWithText("At least 8 characters").assertIsDisplayed()
+        compose.onNodeWithText("I already have an account").performClick()
+
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onAllNodesWithText("Password").assertCountEquals(0)
+        compose.onNodeWithText("Back up and sync").assertIsDisplayed()
+        assertEquals(false, app.cloud.signedIn)
     }
 }

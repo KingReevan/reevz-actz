@@ -54,7 +54,10 @@ class HomeViewModel(private val app: ReevzActzApplication) : ViewModel() {
 
     /** Crosses [act] out, or back in. Flipped in the database, so a quick double tap can't stick. */
     fun toggle(act: Act) {
-        app.appScope.launch { app.database.actDao().toggleDone(act.id) }
+        app.appScope.launch {
+            app.database.actDao().toggleDone(act.id)
+            app.cloud.syncSoon()
+        }
     }
 
     companion object {
