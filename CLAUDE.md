@@ -5,7 +5,9 @@
 Reevz Actz is a **personal Android app** for my own phone: each night I write down what I'd like
 to do tomorrow (Plan), and the next day Home shows that list so I can cross things out. They're
 not tasks — I may or may not do them. The phone keeps the past seven days; once signed in, the
-cloud keeps every day and syncs it with my other devices (a desktop app is planned).
+cloud keeps every day and syncs it with my other devices: the desktop app (D10) is in
+`C:\Users\reeva\OneDrive\Desktop\reevz_actz_desktop` (Node + a web page; its own CLAUDE.md). A
+change to sync, the cloud table or a rule both apps follow must be made in both.
 
 **The product spec is [`docs/SPEC.md`](docs/SPEC.md) — read it before working on any feature.** It
 is my brief (and later additions) verbatim plus decisions D1–D9. Keep the app minimal: do not invent features beyond it;
@@ -166,6 +168,9 @@ shows 12-hour ("4:00 AM") — tests must format times with `formatHour` and
   `neon neon-auth user delete <id>` and their rows): v1 → v2 upgrade with plans, sign-up, phone →
   cloud, another device's changes → Plan within the minute, carry over, wrong password, sign out
   and in, offline and back. Check the same way after changing sync, and clean up test accounts.
+  The desktop app's live tests do much of this: `npm run test:live` (two "computers" on the real
+  cloud) and `node test/live/emulator.e2e.js` (this app on the emulator and the desktop's page,
+  syncing both ways) — both passed on 2026-12-13; cleanup as its CLAUDE.md says.
 - Neon skills and MCP server: the `neon-postgres` Claude Code plugin (user scope).
 
 ## Toolchain notes (from the siblings — read before touching Gradle)

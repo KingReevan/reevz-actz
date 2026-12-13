@@ -61,6 +61,15 @@ Then, on how it should work:
 
 Built as D9.
 
+### Desktop app (2026-12-13)
+
+> Now you must make the desktop app for me. Make it in
+> "C:\Users\reeva\OneDrive\Desktop\reevz_actz_desktop". Use the most convenient tech stack. Keep in
+> mind that I don't mind it being a web app. I just want the shortcut to be available on my
+> desktop: "C:\Users\reeva\OneDrive\Desktop" And test the syncing thoroughly
+
+Built as D10.
+
 ## Decisions
 
 **D1 — When a day starts (owner's choice).** Settings has "New day starts at", 12 AM–6 AM,
@@ -122,3 +131,18 @@ account and brings the account's past week down; signing out keeps what's on the
 - *Cloud:* every day is kept (`cloud/schema.sql`); each account sees only its own rows (row-level
   security), and removing an activity marks it removed rather than deleting it. Email verification
   is off and Neon's shared email sender is used, so there is no "forgot password" yet.
+
+**D10 — Desktop app (2026-12-13).** In `C:\Users\reeva\OneDrive\Desktop\reevz_actz_desktop`,
+opened from "Reevz Actz" on the desktop. A web app, as allowed: a small Node server on this
+computer (Node only, no other libraries) and the page in a window of its own (Chrome's app mode
+with a profile of the app's own, or Edge's if there's no Chrome: no tabs or address bar). The same
+three screens, look (light or dark follows Windows) and rules as the phone (D1–D9), on the same
+account and cloud.
+- *A mouse, not a finger:* right-click an activity on Home, or hold the mouse on it, for "Carry
+  over"; a click crosses it out (Space and Enter too).
+- *Times and dates* follow Windows' settings (its 12/24-hour clock), as the phone follows its own.
+- *Storage:* `%LOCALAPPDATA%\ReevzActz` — not OneDrive, as it holds the sign-in session. The past
+  seven days, like the phone; the cloud keeps every day.
+- *Sync:* as the phone's — a moment after each change, when the window is clicked or shown, and
+  every minute while a window is open. The app quits 15 seconds after its last window closes
+  (after a last sync), so nothing runs in the background and nothing syncs while it's closed.
