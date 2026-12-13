@@ -50,6 +50,13 @@ that settle what it leaves open. Don't add features beyond this; where it's sile
 > boxes that will appear under the planned tasks. This is helpful when I have to do a task on that
 > day itself. Just do this please.
 
+### Cloud backup and sync (2026-12-13)
+
+> Later, I will make a desktop version of this app. Therefore, I want to use Neon DB as a cloud
+> backup to sync the activities on phone and desktop.
+
+Neon is set up and linked (see CLAUDE.md); the sync itself is not designed or built yet.
+
 ## Decisions
 
 **D1 — When a day starts (owner's choice).** Settings has "New day starts at", 12 AM–6 AM,
@@ -75,7 +82,9 @@ box's × empties it, or removes it when there are more than four. Blank boxes ar
 Plan can be reopened and edited all evening; once the new day starts it becomes that day's Home
 and Plan starts empty for the next.
 
-**D6 — Storage.** On the phone only (Room), no backups — as in the sibling apps.
+**D6 — Storage.** On the phone only (Room), no backups — as in the sibling apps. (Neon was set up
+on 2026-12-13 for a future cloud backup and sync with a desktop app; until that sync is designed
+and built, nothing leaves the phone.)
 
 **D7 — Carry over.** Holding an activity on Home opens a menu with one item, "Carry over" (the
 held row stays lit while it's open). It moves the activity to tomorrow's Plan as an ordinary box —

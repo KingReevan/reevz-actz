@@ -11,3 +11,6 @@
 /captures
 .externalNativeBuild
 .cxx
+.neon
+node_modules/
+.env.local

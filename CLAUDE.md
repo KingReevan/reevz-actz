@@ -20,7 +20,9 @@ Reevz Drip (closest layout: bottom bar + Settings gear) and Reevz Mealz.
 - MVVM: `ViewModel` + `StateFlow` (or Compose state for Plan's draft), each ViewModel with a
   `Factory` built with `viewModelFactory { initializer { ... } }`. No DI framework — the database
   comes from `ReevzActzApplication.database`.
-- Local-first, offline. **No backend, accounts, cloud, analytics or AI** unless I ask.
+- Local-first, offline. **No backend, accounts, cloud, analytics or AI** unless I ask. (Asked
+  2026-12-13: Neon Postgres as a cloud backup, to sync with a future desktop app — see "Neon"
+  below. The app itself doesn't talk to Neon yet.)
 
 ## Working rules
 
@@ -108,6 +110,20 @@ shows 12-hour ("4:00 AM") — tests must format times with `formatHour` and
   (`@AutoMigration` where additive, schemas exported to `app/schemas/` and committed). Never
   `fallbackToDestructiveMigration`.
 - Don't delete user data except by the seven-day rule.
+
+## Neon (cloud backup — set up 2026-12-13, not used by the app yet)
+
+- Linked by `neon init` (Neon CLI: `npm i -g neon`) to project `silent-queen-33954804`
+  ("reevz-neon-project"), org `org-proud-grass-03287472`, branch `production`, database `neondb`.
+  The link is in `.neon` (git-ignored).
+- **Credentials are in `.env.local`** (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`, …), git-ignored.
+  Never print, paste or commit them, and never build them into the APK (anyone with the APK could
+  read them).
+- `neon.ts` + `package.json` (`@neon/config`, `@neon/env`) are Neon's branch policy for the CLI;
+  `node_modules/` is git-ignored. Not part of the Android build.
+- Neon skills and MCP server: the `neon-postgres` Claude Code plugin (user scope).
+- Sync is not designed yet: how each device signs in, what syncs, conflicts between devices, and
+  whether the 7-day rule applies in the cloud. Ask before building it; D6 stands until then.
 
 ## Toolchain notes (from the siblings — read before touching Gradle)
 
